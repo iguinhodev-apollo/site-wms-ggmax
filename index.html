@@ -1,0 +1,2690 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>WMS — Painel Administrativo</title>
+  <meta name="description" content="Painel administrativo WMS: recebimento, estoque, picking e expedição com visibilidade e rastreabilidade." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================================
+      WMS Admin UI — Single file (HTML + CSS + JS)
+      - Modern, premium, responsive
+      - Theme: Light / Dark / Auto (system)
+      - No emojis
+      - No mobile drawer / no menu icon (as requested)
+      - Canvas charts (fast, no libs)
+      - Fake data visually rich
+    ========================================================== */
+
+    :root{
+      --font: "Plus Jakarta Sans","Inter",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+
+      /* Light tokens */
+      --bg: #f6f7fb;
+      --bg2: rgba(255,255,255,.55);
+      --surface: rgba(255,255,255,.88);
+      --surfaceSolid: #ffffff;
+      --surface2: rgba(255,255,255,.62);
+      --border: rgba(15, 23, 42, .08);
+      --text: #0f172a;
+      --muted: #64748b;
+
+      --primary: #6d5efc;
+      --primary2:#8b80ff;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+
+      --shadow: 0 18px 50px rgba(2, 6, 23, .08);
+      --shadow2: 0 12px 28px rgba(2, 6, 23, .06);
+
+      --radius: 18px;
+      --radiusSm: 14px;
+
+      /* Sidebar */
+      --sidebar: #171433;
+      --sidebar2:#0f1022;
+      --sidebarText: rgba(255,255,255,.94);
+      --sidebarMuted: rgba(255,255,255,.62);
+      --sidebarBorder: rgba(255,255,255,.10);
+
+      /* Layout */
+      --topH: 72px;
+      --sideW: 288px;
+      --gap: 16px;
+
+      /* Icon */
+      --icon: rgba(15, 23, 42, .78);
+      --iconMuted: rgba(100,116,139,.95);
+
+      /* Motion */
+      --ease: cubic-bezier(.2,.8,.2,1);
+      --dur: 180ms;
+      --dur2: 380ms;
+    }
+
+    /* Forced dark */
+    html[data-theme="dark"]{
+      --bg: #0b1020;
+      --bg2: rgba(255,255,255,.05);
+      --surface: rgba(255,255,255,.06);
+      --surfaceSolid: rgba(255,255,255,.06);
+      --surface2: rgba(255,255,255,.08);
+      --border: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.62);
+
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --shadow2: 0 12px 30px rgba(0,0,0,.36);
+
+      --sidebar: #0a0a16;
+      --sidebar2:#070711;
+      --sidebarBorder: rgba(255,255,255,.14);
+
+      --icon: rgba(255,255,255,.86);
+      --iconMuted: rgba(255,255,255,.68);
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(109,94,252,.18), transparent 55%),
+        radial-gradient(900px 550px at 96% 0%, rgba(34,197,94,.10), transparent 55%),
+        var(--bg);
+      overflow-x:hidden;
+    }
+    a{ color:inherit; text-decoration:none; }
+    button, input, select, textarea{ font-family:var(--font); }
+    ::selection{ background: rgba(109,94,252,.22); }
+
+    /* =========================================================
+      Layout
+    ========================================================== */
+    .app{
+      display:grid;
+      grid-template-columns: var(--sideW) 1fr;
+      min-height:100vh;
+    }
+
+    /* =========================================================
+      Sidebar (always visible; no drawer)
+    ========================================================== */
+    .side{
+      position: sticky;
+      top:0;
+      height: 100vh;
+      background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar2) 100%);
+      border-right: 1px solid var(--sidebarBorder);
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      z-index:10;
+    }
+
+    .side__brand{
+      height: var(--topH);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--sidebarBorder);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width:0;
+    }
+    .brand__logo{
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.34), rgba(255,255,255,.06) 55%),
+        rgba(109,94,252,.18);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 12px 30px rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      color:#fff;
+      font-weight: 1000;
+      letter-spacing:.2px;
+      user-select:none;
+    }
+    .brand__text{
+      display:flex;
+      flex-direction:column;
+      line-height:1.05;
+      min-width:0;
+    }
+    .brand__text strong{
+      font-size: 15px;
+      font-weight: 1000;
+      color: var(--sidebarText);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .brand__text small{
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--sidebarMuted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .side__nav{
+      padding: 10px 10px 12px;
+      overflow:auto;
+      scrollbar-width: thin;
+    }
+    .side__nav::-webkit-scrollbar{ width: 10px; }
+    .side__nav::-webkit-scrollbar-thumb{
+      background: rgba(255,255,255,.12);
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+    .side__section{
+      padding: 12px 10px 6px;
+      color: rgba(255,255,255,.40);
+      font-size: 11px;
+      font-weight: 1000;
+      letter-spacing:.12em;
+      text-transform: uppercase;
+    }
+
+    .item{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      margin: 6px 6px;
+      cursor:pointer;
+      user-select:none;
+      border:1px solid transparent;
+      transition: transform var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+      color: var(--sidebarText);
+      outline:none;
+    }
+    .item:hover{
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.12);
+      transform: translateY(-1px);
+    }
+    .item:focus-visible{ box-shadow: 0 0 0 3px rgba(109,94,252,.35); }
+    .item.is-active{
+      background: linear-gradient(135deg, rgba(109,94,252,.22), rgba(109,94,252,.06));
+      border-color: rgba(109,94,252,.36);
+      box-shadow: 0 12px 24px rgba(109,94,252,.12);
+    }
+
+    .item__ico{
+      width: 38px; height: 38px;
+      border-radius: 14px;
+      display:grid;
+      place-items:center;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      flex:0 0 auto;
+      color: rgba(255,255,255,.92);
+    }
+    .item__txt{ display:flex; flex-direction:column; line-height:1.1; min-width:0; }
+    .item__txt strong{ font-size: 13px; font-weight: 1000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item__txt small{ font-size: 12px; font-weight: 800; color: var(--sidebarMuted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .side__foot{
+      margin-top:auto;
+      padding: 12px 16px 16px;
+      border-top: 1px solid var(--sidebarBorder);
+    }
+
+    .statusCard{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:10px;
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.92);
+    }
+    .statusCard .left{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .statusCard .left strong{ font-weight: 1000; font-size: 13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .statusCard .left small{ font-weight: 800; font-size: 12px; color: rgba(255,255,255,.62); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(34,197,94,.18);
+      border: 1px solid rgba(34,197,94,.30);
+      color: rgba(255,255,255,.95);
+      font-weight: 1000;
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .dot{
+      width: 9px; height: 9px;
+      border-radius: 99px;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px rgba(34,197,94,.18);
+    }
+
+    /* =========================================================
+      Main / Topbar
+    ========================================================== */
+    .main{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .top{
+      height: var(--topH);
+      position: sticky;
+      top:0;
+      z-index: 20;
+
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 0 18px;
+
+      background: color-mix(in srgb, var(--surfaceSolid) 78%, transparent);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    html[data-theme="dark"] .top{ background: rgba(5, 10, 22, .58); }
+
+    .top__left{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      min-width:0;
+    }
+
+    .iconBtn{
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+      cursor:pointer;
+      display:grid;
+      place-items:center;
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
+      user-select:none;
+      color: var(--icon);
+    }
+    .iconBtn:hover{ transform: translateY(-1px); box-shadow: var(--shadow); }
+    .iconBtn:active{ transform: translateY(0px) scale(.98); }
+    .iconBtn:focus-visible{ box-shadow: 0 0 0 3px rgba(109,94,252,.35), var(--shadow); }
+
+    .search{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 10px 12px;
+      min-width: min(520px, 54vw);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+    }
+    .search input{
+      width:100%;
+      border:0;
+      outline:none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .search input::placeholder{ color: var(--iconMuted); font-weight: 900; }
+
+    .top__right{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+      font-weight: 1000;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .miniDot{
+      width: 9px; height: 9px;
+      border-radius: 99px;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px rgba(34,197,94,.16);
+    }
+
+    .bubble{
+      position:absolute;
+      top: -6px;
+      right: -6px;
+      background: #ff3b79;
+      color: #fff;
+      font-weight: 1000;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      border: 2px solid var(--surfaceSolid);
+    }
+    html[data-theme="dark"] .bubble{ border-color: rgba(5,10,22,.58); }
+
+    .avatar{
+      width: 42px; height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(109,94,252,.30), rgba(109,94,252,.06));
+      box-shadow: var(--shadow2);
+      display:grid;
+      place-items:center;
+      font-weight: 1000;
+      color: var(--text);
+      user-select:none;
+    }
+
+    /* =========================================================
+      Content
+    ========================================================== */
+    .wrap{
+      padding: 22px 22px 30px;
+      min-width:0;
+    }
+    .crumb{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .crumb .path{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 13px;
+      min-width:0;
+    }
+    .crumb .path span{
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      max-width: 60ch;
+    }
+    .crumb .path b{ color: var(--text); font-weight: 1100; }
+
+    .titleRow{
+      display:flex;
+      align-items:flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .titleRow h1{
+      margin:0;
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 1100;
+      letter-spacing: -0.02em;
+    }
+    .titleRow p{
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .actions{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+    .btn{
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+      cursor:pointer;
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      font-weight: 1000;
+      color: var(--text);
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: var(--shadow); }
+    .btn:active{ transform: translateY(0px) scale(.98); }
+    .btn:focus-visible{ box-shadow: 0 0 0 3px rgba(109,94,252,.35), var(--shadow); }
+
+    .btn--primary{
+      border-color: rgba(109,94,252,.26);
+      background: linear-gradient(135deg, rgba(109,94,252,.18), rgba(109,94,252,.06));
+    }
+    .btn--solid{
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--primary), #5a4df6);
+      color: white;
+      box-shadow: 0 18px 45px rgba(109,94,252,.25);
+    }
+    .btn--ghost{
+      background: transparent;
+      box-shadow:none;
+    }
+    .btn svg{ width: 18px; height: 18px; color: currentColor; }
+
+    .segmented{
+      display:inline-flex;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+    .segmented button{
+      height: 42px;
+      padding: 0 12px;
+      border:0;
+      background: transparent;
+      cursor:pointer;
+      font-weight: 1000;
+      color: var(--muted);
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+    .segmented button.is-active{
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(109,94,252,.14), rgba(109,94,252,.06));
+    }
+    .segmented svg{ width: 18px; height: 18px; }
+
+    /* Grid */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--gap);
+      min-width:0;
+    }
+
+    /* Cards */
+    .card{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+      min-width:0;
+      animation: cardIn .55s var(--ease) both;
+    }
+    @keyframes cardIn{
+      from{ opacity:0; transform: translateY(10px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+    .card__head{
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,0));
+    }
+    html[data-theme="dark"] .card__head{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+    }
+    .card__head strong{
+      font-weight: 1100;
+      letter-spacing: -0.01em;
+    }
+    .card__head small{
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .card__body{ padding: 16px; min-width:0; }
+
+    /* KPI */
+    .kpi{ display:flex; flex-direction:column; gap:8px; }
+    .kpi__top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .kpi__title{ font-weight: 1000; color: var(--muted); font-size: 13px; }
+    .kpi__trend{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      font-weight: 1100;
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .kpi__trend.up{ color: var(--accent); }
+    .kpi__trend.down{ color: var(--danger); }
+    .kpi__trend svg{ width: 14px; height: 14px; }
+
+    .kpi__value{
+      font-size: 30px;
+      font-weight: 1100;
+      letter-spacing: -0.02em;
+    }
+    .kpi__sub{
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 12px;
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .spark{
+      width: 120px;
+      height: 30px;
+      border-radius: 12px;
+      overflow:hidden;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    canvas{ display:block; width:100%; height:100%; }
+
+    /* Big charts */
+    .bigChart{ height: 320px; }
+    .midChart{ height: 260px; }
+
+    /* Table */
+    .tableWrap{
+      overflow:auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    table{
+      width:100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      font-size: 13px;
+      background: transparent;
+    }
+    thead th{
+      text-align:left;
+      padding: 12px 12px;
+      color: var(--muted);
+      font-weight: 1100;
+      background: rgba(255,255,255,.55);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top:0;
+      z-index: 1;
+      white-space: nowrap;
+    }
+    html[data-theme="dark"] thead th{ background: rgba(255,255,255,.06); }
+
+    tbody td{
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 900;
+      color: var(--text);
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    tbody tr{ transition: background var(--dur) var(--ease); }
+    tbody tr:hover{ background: rgba(109,94,252,.06); }
+
+    .user{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .uPic{
+      width: 34px; height: 34px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(109,94,252,.20), rgba(109,94,252,.06));
+      display:grid;
+      place-items:center;
+      font-weight: 1100;
+    }
+    .uMeta{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .uMeta strong{
+      font-weight: 1100;
+      overflow:hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 30ch;
+    }
+    .uMeta small{ color: var(--muted); font-weight: 900; font-size: 12px; }
+
+    .pillStatus{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 1100;
+      font-size: 12px;
+      min-width: 104px;
+    }
+    .pillStatus.ok{ color: var(--accent); }
+    .pillStatus.warn{ color: var(--warn); }
+    .pillStatus.info{ color: var(--info); }
+    .pillStatus.danger{ color: var(--danger); }
+
+    .actionsMini{ display:flex; gap: 10px; align-items:center; }
+    .miniBtn{
+      width: 38px; height: 38px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow2);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+      user-select:none;
+      color: var(--icon);
+    }
+    .miniBtn:hover{ transform: translateY(-1px); box-shadow: var(--shadow); }
+    .miniBtn:active{ transform: translateY(0px) scale(.98); }
+    .miniBtn svg{ width: 18px; height: 18px; }
+
+    /* List cards */
+    .list{ display:flex; flex-direction:column; gap:10px; }
+    .li{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:12px;
+      padding: 12px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: var(--shadow2);
+      cursor:pointer;
+      transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+      user-select:none;
+    }
+    .li:hover{ transform: translateY(-1px); box-shadow: var(--shadow); }
+    .li:active{ transform: translateY(0px) scale(.99); }
+    .li .left{ display:flex; align-items:center; gap:12px; min-width:0; }
+    .li .ico{
+      width: 40px; height: 40px;
+      border-radius: 16px;
+      background: rgba(109,94,252,.12);
+      border: 1px solid rgba(109,94,252,.22);
+      display:grid;
+      place-items:center;
+      color: var(--primary);
+      flex:0 0 auto;
+    }
+    .li .ico svg{ width: 20px; height: 20px; }
+    .li .meta{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .li .meta strong{
+      font-weight: 1100;
+      overflow:hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 46ch;
+    }
+    .li .meta small{
+      color: var(--muted);
+      font-weight: 900;
+      font-size: 12px;
+      overflow:hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 60ch;
+    }
+    .li .right{ display:flex; align-items:center; gap:10px; color: var(--muted); font-weight: 1100; white-space: nowrap; }
+
+    /* Views */
+    .view{ display:none; }
+    .view.is-active{ display:block; }
+
+    /* Footer */
+    .foot{
+      margin-top: 16px;
+      padding: 16px 10px 4px;
+      color: var(--muted);
+      font-weight: 900;
+      text-align:center;
+    }
+
+    /* =========================================================
+      Icon system (theme-aware, outline)
+    ========================================================== */
+    .icoSvg{
+      width: 18px; height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icoSvg--lg{ width:20px; height:20px; }
+    .icoSvg--xl{ width:22px; height:22px; }
+
+    /* =========================================================
+      Responsiveness (no drawer; sidebar collapses)
+    ========================================================== */
+    @media (max-width: 1040px){
+      :root{ --sideW: 90px; }
+      .brand__text, .item__txt small{ display:none; }
+      .item__txt strong{ display:none; } /* ícone only */
+      .side__brand{ padding: 0 12px; justify-content:center; }
+      .side__brand .brand{ justify-content:center; }
+    }
+    @media (max-width: 820px){
+      .search{ min-width: 0; width: 52vw; }
+      .pill{ display:none; }
+      table{ min-width: 860px; }
+      .wrap{ padding: 18px 12px 22px; }
+      .top{ padding: 0 12px; }
+    }
+    @media (max-width: 540px){
+      .search{ display:none; }
+      table{ min-width: 760px; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="side" aria-label="Menu">
+      <div class="side__brand">
+        <div class="brand" title="WMS">
+          <div class="brand__logo">W</div>
+          <div class="brand__text">
+            <strong>WMS Admin</strong>
+            <small>Painel do Armazém</small>
+          </div>
+        </div>
+      </div>
+
+      <nav class="side__nav">
+        <div class="side__section">Menu</div>
+
+        <div class="item is-active" tabindex="0" role="button" data-view="dashboard">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M4 13V4h9v9H4Z"></path>
+              <path d="M11 20H4v-5h7v5Z"></path>
+              <path d="M20 9h-5V4h5v5Z"></path>
+              <path d="M20 20h-5v-9h5v9Z"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Dashboard</strong>
+            <small>Visão geral</small>
+          </div>
+        </div>
+
+        <div class="item" tabindex="0" role="button" data-view="config">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"></path>
+              <path d="M19.4 15a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2-1.6-2-3.5-2.4 1a7.6 7.6 0 0 0-1.7-1L15 4h-6l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.6a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2 1.6 2 3.5 2.4-1a7.6 7.6 0 0 0 1.7 1L9 20h6l.3-2.9a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.5-2-1.6Z"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Configurações</strong>
+            <small>Cadastros e regras</small>
+          </div>
+        </div>
+
+        <div class="side__section">Operação</div>
+
+        <div class="item" tabindex="0" role="button" data-view="recebimento">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M4 4h16v12H4V4Z"></path>
+              <path d="M4 16l4 4h8l4-4"></path>
+              <path d="M9 12h6"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Recebimento</strong>
+            <small>Entrada e conferência</small>
+          </div>
+        </div>
+
+        <div class="item" tabindex="0" role="button" data-view="estoque">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M3 7l9-4 9 4-9 4-9-4Z"></path>
+              <path d="M3 7v10l9 4 9-4V7"></path>
+              <path d="M12 11v10"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Estoque</strong>
+            <small>Saldo, lotes e validade</small>
+          </div>
+        </div>
+
+        <div class="item" tabindex="0" role="button" data-view="picking">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M6 6h15l-2 8H7L6 6Z"></path>
+              <path d="M6 6 5 3H2"></path>
+              <path d="M7 14l-1 4h13"></path>
+              <path d="M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path>
+              <path d="M17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Picking</strong>
+            <small>Separação e ondas</small>
+          </div>
+        </div>
+
+        <div class="item" tabindex="0" role="button" data-view="expedicao">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M3 7h11v10H3V7Z"></path>
+              <path d="M14 10h4l3 3v4h-7v-7Z"></path>
+              <path d="M7 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path>
+              <path d="M18 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Expedição</strong>
+            <small>Saída e conferência</small>
+          </div>
+        </div>
+
+        <div class="side__section">Gestão</div>
+
+        <div class="item" tabindex="0" role="button" data-view="produtos">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M20 12l-8 8-10-10V4h6l12 8Z"></path>
+              <path d="M7 7h.01"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Produto / SKU</strong>
+            <small>Cadastros</small>
+          </div>
+        </div>
+
+        <div class="item" tabindex="0" role="button" data-view="relatorios">
+          <div class="item__ico" aria-hidden="true">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24">
+              <path d="M4 19V5"></path>
+              <path d="M4 19h16"></path>
+              <path d="M8 15v-5"></path>
+              <path d="M12 15V8"></path>
+              <path d="M16 15v-3"></path>
+            </svg>
+          </div>
+          <div class="item__txt">
+            <strong>Relatórios</strong>
+            <small>Indicadores</small>
+          </div>
+        </div>
+      </nav>
+
+      <div class="side__foot">
+        <div class="statusCard">
+          <div class="left">
+            <strong>Operação</strong>
+            <small>Integrações e coletores OK</small>
+          </div>
+          <span class="badge"><span class="dot" aria-hidden="true"></span>ONLINE</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Topbar -->
+      <header class="top">
+        <div class="top__left">
+          <div class="search" role="search" aria-label="Pesquisa">
+            <svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--iconMuted);">
+              <path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"></path>
+              <path d="M21 21l-4.3-4.3"></path>
+            </svg>
+            <input id="globalSearch" type="text" placeholder="Pesquisar processos, SKUs, endereços, usuários..." />
+          </div>
+        </div>
+
+        <div class="top__right">
+          <span class="pill" title="Status do sistema">
+            <span class="miniDot" aria-hidden="true"></span>
+            ONLINE
+          </span>
+
+          <!-- Theme segmented (Auto / Light / Dark) -->
+          <div class="segmented" aria-label="Tema">
+            <button type="button" class="is-active" data-theme-pick="auto" title="Automático (sistema)">
+              <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9"></path>
+                <path d="M12 3v9h9"></path>
+              </svg>
+              Auto
+            </button>
+            <button type="button" data-theme-pick="light" title="Claro">
+              <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"></path>
+                <path d="M12 2v2"></path><path d="M12 20v2"></path>
+                <path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path>
+                <path d="M2 12h2"></path><path d="M20 12h2"></path>
+                <path d="M4.93 19.07l1.41-1.41"></path><path d="M17.66 6.34l1.41-1.41"></path>
+              </svg>
+              Claro
+            </button>
+            <button type="button" data-theme-pick="dark" title="Escuro">
+              <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"></path>
+              </svg>
+              Escuro
+            </button>
+          </div>
+
+          <button class="iconBtn" type="button" aria-label="Notificações" title="Notificações" style="position:relative;">
+            <svg class="icoSvg icoSvg--xl" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
+              <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+            </svg>
+            <span class="bubble" id="notifCount">9</span>
+          </button>
+
+          <div class="avatar" title="Usuário">KA</div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <section class="wrap">
+        <!-- VIEW: DASHBOARD -->
+        <section class="view is-active" id="view-dashboard" data-title="Dashboard">
+          <div class="crumb">
+            <div class="path">
+              <span><b>WMS</b> / Apps / <span id="crumbTitle">Dashboard</span></span>
+            </div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" data-jump="recebimento">
+                <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H4V4Z"></path><path d="M4 16l4 4h8l4-4"></path><path d="M9 12h6"></path></svg>
+                Novo recebimento
+              </button>
+              <button class="btn btn--primary" type="button" data-jump="expedicao">
+                <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3V7Z"></path><path d="M14 10h4l3 3v4h-7v-7Z"></path><path d="M7 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path><path d="M18 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>
+                Nova expedição
+              </button>
+              <button class="btn btn--solid" type="button" data-jump="produtos">
+                <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-10-10V4h6l12 8Z"></path><path d="M7 7h.01"></path></svg>
+                Gerenciar SKUs
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Dashboard</h1>
+              <p>Indicadores do armazém, saúde do sistema e visão operacional do dia.</p>
+            </div>
+            <div class="actions">
+              <button class="btn btn--ghost" type="button" id="btnLive">
+                <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v6l4 2"></path><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"></path></svg>
+                Atualização ao vivo: <span id="liveState">ON</span>
+              </button>
+              <button class="btn btn--primary" type="button" id="btnRefreshAll">
+                <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                Atualizar dados
+              </button>
+            </div>
+          </div>
+
+          <div class="grid">
+            <!-- Banner -->
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__body" style="display:flex; gap:16px; align-items:center; justify-content: space-between; flex-wrap: wrap;">
+                <div style="min-width: 260px;">
+                  <div style="font-weight:1100; font-size: 14px; color: var(--muted);">Operação do dia</div>
+                  <div style="font-size: clamp(20px, 2.2vw, 26px); font-weight: 1100; margin-top: 6px; letter-spacing:-0.02em;">
+                    Controle do armazém — visibilidade em tempo real e rastreabilidade ponta a ponta.
+                  </div>
+                  <div style="margin-top: 10px; color: var(--muted); font-weight: 900;">
+                    Recebimento, putaway, separação, packing e expedição em um único painel.
+                  </div>
+                </div>
+
+                <div style="display:flex; gap:12px; flex-wrap: wrap;">
+                  <div class="pill" title="Integração">
+                    <span class="miniDot" aria-hidden="true" style="background:var(--primary); box-shadow:0 0 0 5px rgba(109,94,252,.15);"></span>
+                    Integração ativa
+                  </div>
+                  <div class="pill" title="Rastreabilidade">
+                    <span class="miniDot" aria-hidden="true" style="background:var(--warn); box-shadow:0 0 0 5px rgba(245,158,11,.14);"></span>
+                    Lote / Validade
+                  </div>
+                  <div class="pill" title="Coletores">
+                    <span class="miniDot" aria-hidden="true" style="background:var(--accent); box-shadow:0 0 0 5px rgba(34,197,94,.14);"></span>
+                    Coletores / RFID
+                  </div>
+                  <div class="pill" title="Auditoria">
+                    <span class="miniDot" aria-hidden="true" style="background:var(--info); box-shadow:0 0 0 5px rgba(59,130,246,.14);"></span>
+                    Auditoria pronta
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI row -->
+            <div class="card" style="grid-column: span 3;">
+              <div class="card__body">
+                <div class="kpi">
+                  <div class="kpi__top">
+                    <div class="kpi__title">Recebimentos</div>
+                    <div class="kpi__trend up">
+                      <svg class="icoSvg" viewBox="0 0 24 24"><path d="M7 17l10-10"></path><path d="M9 7h8v8"></path></svg>
+                      <span id="kpiRecTrend">+12.4%</span>
+                    </div>
+                  </div>
+                  <div class="kpi__value"><span class="count" id="kpiRec" data-target="18">0</span></div>
+                  <div class="kpi__sub">
+                    pendentes hoje
+                    <span class="spark"><canvas class="sparkline" data-points="6,10,9,13,12,15,14,18"></canvas></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 3;">
+              <div class="card__body">
+                <div class="kpi">
+                  <div class="kpi__top">
+                    <div class="kpi__title">Tarefas de Picking</div>
+                    <div class="kpi__trend up">
+                      <svg class="icoSvg" viewBox="0 0 24 24"><path d="M7 17l10-10"></path><path d="M9 7h8v8"></path></svg>
+                      <span id="kpiPickTrend">+5.9%</span>
+                    </div>
+                  </div>
+                  <div class="kpi__value"><span class="count" id="kpiPick" data-target="46">0</span></div>
+                  <div class="kpi__sub">
+                    em andamento
+                    <span class="spark"><canvas class="sparkline" data-points="12,18,15,20,24,22,29,31,36,46"></canvas></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 3;">
+              <div class="card__body">
+                <div class="kpi">
+                  <div class="kpi__top">
+                    <div class="kpi__title">Expedições</div>
+                    <div class="kpi__trend up">
+                      <svg class="icoSvg" viewBox="0 0 24 24"><path d="M7 17l10-10"></path><path d="M9 7h8v8"></path></svg>
+                      <span id="kpiExpTrend">+9.1%</span>
+                    </div>
+                  </div>
+                  <div class="kpi__value"><span class="count" id="kpiExp" data-target="12">0</span></div>
+                  <div class="kpi__sub">
+                    saídas previstas
+                    <span class="spark"><canvas class="sparkline" data-points="3,4,5,6,5,7,8,9,10,12"></canvas></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 3;">
+              <div class="card__body">
+                <div class="kpi">
+                  <div class="kpi__top">
+                    <div class="kpi__title">Acurácia</div>
+                    <div class="kpi__trend down">
+                      <svg class="icoSvg" viewBox="0 0 24 24"><path d="M7 7l10 10"></path><path d="M9 17h8V9"></path></svg>
+                      <span id="kpiAccTrend">-0.8%</span>
+                    </div>
+                  </div>
+                  <div class="kpi__value"><span class="count" id="kpiAcc" data-target="98">0</span><span style="font-size:16px; font-weight: 1100;">%</span></div>
+                  <div class="kpi__sub">
+                    conferências corretas
+                    <span class="spark"><canvas class="sparkline" data-points="96,98,97,99,98,99,98,98"></canvas></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Big chart -->
+            <div class="card" style="grid-column: span 8;">
+              <div class="card__head">
+                <div>
+                  <strong>Fluxo Operacional</strong>
+                  <small>Recebimento × Expedição (12 meses)</small>
+                </div>
+                <div class="actions">
+                  <button class="btn btn--ghost" type="button" id="flowRangeBtn">
+                    <svg class="icoSvg" viewBox="0 0 24 24"><path d="M8 7h12"></path><path d="M8 12h12"></path><path d="M8 17h12"></path><path d="M4 7h.01"></path><path d="M4 12h.01"></path><path d="M4 17h.01"></path></svg>
+                    Alternar visão
+                  </button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div class="bigChart">
+                  <canvas id="flowChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alerts + activity -->
+            <div class="card" style="grid-column: span 4;">
+              <div class="card__head">
+                <div>
+                  <strong>Alertas e Atividade</strong>
+                  <small>exceções e eventos recentes</small>
+                </div>
+                <div class="actions">
+                  <button class="btn btn--ghost" type="button" id="btnAck">
+                    <svg class="icoSvg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>
+                    Marcar lidos
+                  </button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div class="list" id="alertsList"></div>
+              </div>
+            </div>
+
+            <!-- Processes table -->
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div>
+                  <strong>Últimos processos</strong>
+                  <small>Recebimento / Picking / Expedição / Estoque</small>
+                </div>
+                <div class="actions">
+                  <button class="btn btn--primary" type="button" data-jump="recebimento">
+                    <svg class="icoSvg" viewBox="0 0 24 24"><path d="M4 4h16v12H4V4Z"></path><path d="M4 16l4 4h8l4-4"></path></svg>
+                    Abrir recebimento
+                  </button>
+                  <button class="btn btn--primary" type="button" data-jump="expedicao">
+                    <svg class="icoSvg" viewBox="0 0 24 24"><path d="M3 7h11v10H3V7Z"></path><path d="M14 10h4l3 3v4h-7v-7Z"></path></svg>
+                    Abrir expedição
+                  </button>
+                </div>
+              </div>
+
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Processo</th>
+                        <th>Tipo</th>
+                        <th>Data</th>
+                        <th>Status</th>
+                        <th>Responsável</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="processTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="foot">© <span id="year"></span> WMS — Painel Administrativo</div>
+        </section>
+
+        <!-- VIEW: CONFIG -->
+        <section class="view" id="view-config" data-title="Configurações">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Admin / <span>Configurações</span></span></div>
+            <div class="actions">
+              <button class="btn btn--solid" type="button" data-jump="produtos">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M20 12l-8 8-10-10V4h6l12 8Z"></path><path d="M7 7h.01"></path></svg>
+                Produto / SKU
+              </button>
+              <button class="btn btn--primary" type="button" id="btnAddress">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z"></path><path d="M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"></path></svg>
+                Endereços
+              </button>
+              <button class="btn btn--primary" type="button" id="btnUsers">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-8 0"></path><path d="M4 20a8 8 0 0 1 16 0"></path><path d="M12 11V7"></path></svg>
+                Usuários
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Configurações</h1>
+              <p>Cadastros e parâmetros: estrutura física, perfis, regras e integrações.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 6;">
+              <div class="card__head">
+                <div><strong>Cadastros essenciais</strong><small>base do armazém</small></div>
+                <button class="btn btn--ghost" type="button" id="btnConfigRefresh">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                  Atualizar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="list" id="cfgList"></div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 6;">
+              <div class="card__head">
+                <div><strong>Integrações</strong><small>ERP, coletores e auditoria</small></div>
+                <button class="btn btn--ghost" type="button" id="btnIntTest">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 1 0-7"></path><path d="M14 11a5 5 0 0 1 0 7"></path><path d="M8 12h8"></path></svg>
+                  Testar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="list" id="intList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Configurações</div>
+        </section>
+
+        <!-- VIEW: RECEBIMENTO -->
+        <section class="view" id="view-recebimento" data-title="Recebimento">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Operação / <span>Recebimento</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnRecHistory">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 6v6l4 2"></path><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"></path></svg>
+                Histórico
+              </button>
+              <button class="btn btn--solid" type="button" id="btnRecNew">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                Novo processo
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Recebimento</h1>
+              <p>Entrada conferida, etiquetas e validação de lote/validade.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div><strong>Processos em andamento</strong><small>status, filas e SLA</small></div>
+                <button class="btn btn--ghost" type="button" id="refreshReceb">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                  Atualizar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Identificador</th>
+                        <th>Descrição</th>
+                        <th>Data</th>
+                        <th>Etapa</th>
+                        <th>Status</th>
+                        <th>SLA</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Recebimento</div>
+        </section>
+
+        <!-- VIEW: ESTOQUE -->
+        <section class="view" id="view-estoque" data-title="Estoque">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Operação / <span>Estoque</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnInvSearch">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"></path><path d="M21 21l-4.3-4.3"></path></svg>
+                Pesquisa avançada
+              </button>
+              <button class="btn btn--solid" type="button" id="refreshEstoque">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                Atualizar
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Estoque</h1>
+              <p>Visibilidade do saldo, condição, lote e validade por endereço.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div><strong>Saldo por endereço</strong><small>rastreabilidade e condição</small></div>
+                <button class="btn btn--ghost" type="button" id="btnInvExport">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                  Exportar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Depósito</th>
+                        <th>Endereço</th>
+                        <th>Produto</th>
+                        <th>SKU</th>
+                        <th>Tipo</th>
+                        <th>Lote</th>
+                        <th>Validade</th>
+                        <th>Condição</th>
+                        <th>Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Estoque</div>
+        </section>
+
+        <!-- VIEW: PICKING -->
+        <section class="view" id="view-picking" data-title="Picking">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Operação / <span>Picking</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnPickSchedule">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M7 7h10"></path><path d="M7 11h10"></path><path d="M7 15h6"></path><path d="M5 3h14v18H5V3Z"></path></svg>
+                Agendamento
+              </button>
+              <button class="btn btn--solid" type="button" id="btnPickNew">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                Nova onda
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Picking</h1>
+              <p>Rotas otimizadas e confirmação por leitura para reduzir erro humano.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div><strong>Mapa de picking</strong><small>situação, saldo e reabastecimento</small></div>
+                <button class="btn btn--ghost" type="button" id="refreshPick">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                  Atualizar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Depósito</th>
+                        <th>Endereço</th>
+                        <th>Produto</th>
+                        <th>SKU</th>
+                        <th>Saldo</th>
+                        <th>Ponto</th>
+                        <th>Máx.</th>
+                        <th>Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody id="pickTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Picking</div>
+        </section>
+
+        <!-- VIEW: EXPEDIÇÃO -->
+        <section class="view" id="view-expedicao" data-title="Expedição">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Operação / <span>Expedição</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnExpHistory">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 6v6l4 2"></path><path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z"></path></svg>
+                Histórico
+              </button>
+              <button class="btn btn--solid" type="button" id="btnExpNew">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                Novo processo
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Expedição</h1>
+              <p>Conferência final, packing e saída com status em tempo real.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div><strong>Processos pendentes</strong><small>priorize o que está travando a saída</small></div>
+                <button class="btn btn--ghost" type="button" id="refreshExp">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"></path><path d="M21 3v6h-6"></path></svg>
+                  Atualizar
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Identificador</th>
+                        <th>Descrição</th>
+                        <th>Etapa</th>
+                        <th>Alerta</th>
+                        <th>Status</th>
+                        <th>SLA</th>
+                      </tr>
+                    </thead>
+                    <tbody id="expTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Expedição</div>
+        </section>
+
+        <!-- VIEW: PRODUTOS -->
+        <section class="view" id="view-produtos" data-title="Produto / SKU">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Cadastros / <span>Produto / SKU</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnSkuExport">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                Exportar
+              </button>
+              <button class="btn btn--solid" type="button" id="btnSkuNew">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                Novo produto
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Produto / SKU</h1>
+              <p>Produtos, unidades, categorias e controle de validade.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 12;">
+              <div class="card__head">
+                <div><strong>Lista de produtos</strong><small>situação e regras</small></div>
+                <button class="btn btn--ghost" type="button" id="btnSkuSearch">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"></path><path d="M21 21l-4.3-4.3"></path></svg>
+                  Pesquisa avançada
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="tableWrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Código</th>
+                        <th>Descrição</th>
+                        <th>Unidade</th>
+                        <th>Categoria</th>
+                        <th>Validade</th>
+                        <th>Situação</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="skuTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Produto/SKU</div>
+        </section>
+
+        <!-- VIEW: RELATÓRIOS -->
+        <section class="view" id="view-relatorios" data-title="Relatórios">
+          <div class="crumb">
+            <div class="path"><span><b>WMS</b> / Gestão / <span>Relatórios</span></span></div>
+            <div class="actions">
+              <button class="btn btn--primary" type="button" id="btnRptExport">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                Exportar
+              </button>
+              <button class="btn btn--solid" type="button" id="btnRptGen">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 15v-5"></path><path d="M12 15V8"></path><path d="M16 15v-3"></path></svg>
+                Gerar relatório
+              </button>
+            </div>
+          </div>
+
+          <div class="titleRow">
+            <div>
+              <h1>Relatórios</h1>
+              <p>Indicadores para reduzir custo e aumentar eficiência operacional.</p>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: span 6;">
+              <div class="card__head">
+                <div><strong>Eficiência de picking</strong><small>tarefas vs concluídas (semana)</small></div>
+                <button class="btn btn--ghost" type="button" id="btnRptDay">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M8 7h12"></path><path d="M8 12h12"></path><path d="M8 17h12"></path><path d="M4 7h.01"></path><path d="M4 12h.01"></path><path d="M4 17h.01"></path></svg>
+                  Hoje
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="midChart">
+                  <canvas id="barChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 6;">
+              <div class="card__head">
+                <div><strong>Erros e divergências</strong><small>incidentes por dia (semana)</small></div>
+                <button class="btn btn--ghost" type="button" id="btnRptWeek">
+                  <svg class="icoSvg" viewBox="0 0 24 24"><path d="M8 7h12"></path><path d="M8 12h12"></path><path d="M8 17h12"></path><path d="M4 7h.01"></path><path d="M4 12h.01"></path><path d="M4 17h.01"></path></svg>
+                  Semana
+                </button>
+              </div>
+              <div class="card__body">
+                <div class="midChart">
+                  <canvas id="areaChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot">© <span class="year2"></span> WMS — Relatórios</div>
+        </section>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================
+      JS: navigation, theme (auto/light/dark), counters, charts,
+          fake data generator, and safe redraws
+    ========================================================== */
+
+    const $ = (s, r=document) => r.querySelector(s);
+    const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+    /* ===========================
+      Date helpers
+    =========================== */
+    function pad2(n){ return String(n).padStart(2,"0"); }
+    function fmtDT(d){
+      const dd = pad2(d.getDate());
+      const mm = pad2(d.getMonth()+1);
+      const yyyy = d.getFullYear();
+      const hh = pad2(d.getHours());
+      const mi = pad2(d.getMinutes());
+      return `${dd}/${mm}/${yyyy} • ${hh}:${mi}`;
+    }
+    function minutesAgo(min){
+      const d = new Date(Date.now() - min*60_000);
+      return fmtDT(d);
+    }
+
+    /* ===========================
+      Year
+    =========================== */
+    const year = new Date().getFullYear();
+    $("#year").textContent = year;
+    $$(".year2").forEach(el => el.textContent = year);
+
+    /* ===========================
+      Views
+    =========================== */
+    const items = $$(".item");
+    const views = $$(".view");
+    const crumbTitle = $("#crumbTitle");
+
+    function show(view){
+      views.forEach(v => v.classList.toggle("is-active", v.id === `view-${view}`));
+      items.forEach(i => i.classList.toggle("is-active", i.dataset.view === view));
+      if(crumbTitle){
+        const v = $(`#view-${view}`);
+        crumbTitle.textContent = v?.dataset?.title || "Dashboard";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function bindClickable(el, fn){
+      el.addEventListener("click", fn);
+      el.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          fn(e);
+        }
+      });
+    }
+    items.forEach(i => bindClickable(i, () => show(i.dataset.view)));
+    $$("[data-jump]").forEach(b => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      show(b.getAttribute("data-jump"));
+    }));
+
+    /* ===========================
+      Theme (Auto / Light / Dark)
+      Fix: user said "não vejo modo escuro/claro" => this version:
+      - uses buttons and sets html[data-theme] correctly
+      - auto follows prefers-color-scheme
+      - persists in localStorage
+    =========================== */
+    const root = document.documentElement;
+    const themeBtns = $$("[data-theme-pick]");
+    const THEME_KEY = "wms-theme-mode";
+
+    function systemTheme(){
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function applyThemeMode(mode){
+      // mode: auto | light | dark
+      const real = (mode === "auto") ? systemTheme() : mode;
+      root.setAttribute("data-theme", real);
+
+      // UI state
+      themeBtns.forEach(b => b.classList.toggle("is-active", b.dataset.themePick === mode));
+      localStorage.setItem(THEME_KEY, mode);
+
+      // Redraw visuals
+      safeRedrawAll();
+    }
+
+    // React to system changes when in auto
+    const mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if(mql){
+      mql.addEventListener("change", () => {
+        const mode = localStorage.getItem(THEME_KEY) || "auto";
+        if(mode === "auto") applyThemeMode("auto");
+      });
+    }
+
+    themeBtns.forEach(btn => btn.addEventListener("click", () => applyThemeMode(btn.dataset.themePick)));
+
+    // Init theme
+    applyThemeMode(localStorage.getItem(THEME_KEY) || "auto");
+
+    /* ===========================
+      Global search quick nav
+    =========================== */
+    $("#globalSearch")?.addEventListener("keydown", (e) => {
+      if(e.key !== "Enter") return;
+      const q = e.target.value.trim().toLowerCase();
+      if(!q) return;
+
+      const map = [
+        ["receb", "recebimento"],
+        ["estoq", "estoque"],
+        ["pick", "picking"],
+        ["separa", "picking"],
+        ["exped", "expedicao"],
+        ["sku", "produtos"],
+        ["prod", "produtos"],
+        ["config", "config"],
+        ["relat", "relatorios"],
+        ["dash", "dashboard"]
+      ];
+      for(const [k,v] of map){
+        if(q.includes(k)){ show(v); return; }
+      }
+      show("dashboard");
+    });
+
+    /* ===========================
+      Fake Data (visual & coherent)
+    =========================== */
+    const data = {
+      alerts: [],
+      processes: [],
+      receb: [],
+      estoque: [],
+      picking: [],
+      exped: [],
+      skus: [],
+      charts: {
+        flowA: [],
+        flowB: [],
+        labelsMonths: ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],
+        barsLabels: ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],
+        barsT: [],
+        barsDone: [],
+        areaErr: [],
+      }
+    };
+
+    function rand(min, max){ return Math.floor(Math.random() * (max-min+1)) + min; }
+    function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+    const users = ["U001","U002","U004","U007","U010","U011","U015"];
+    const clientes = ["KARANGO","Margeta","NovaLog","Caravela","Vitta","Orion"];
+    const produtos = [
+      {cod:"001.0776", desc:"ESPONJA SOFT-PRATA", un:"FD", cat:"1042", val:"Sim"},
+      {cod:"001.0745", desc:"ESPONJA VIP FD LV 4 PCT", un:"FD", cat:"1042", val:"Sim"},
+      {cod:"007.0169", desc:"VASSOURA", un:"CX", cat:"1025", val:"—"},
+      {cod:"011.0221", desc:"PANO MICROFIBRA 40x40", un:"UN", cat:"1099", val:"—"},
+      {cod:"002.0307", desc:"DETERGENTE NEUTRO 500ML", un:"CX", cat:"1011", val:"Sim"},
+      {cod:"003.0180", desc:"SABÃO EM PÓ 1KG", un:"CX", cat:"1013", val:"Sim"}
+    ];
+    const enderecos = [
+      "Rua A • Coluna 1 • Nível 0",
+      "Rua A • Coluna 1 • Nível 1",
+      "Rua B • Palete 2 • Nível 0",
+      "Rua B • Palete 3 • Nível 0",
+      "Doca 3 • Área de conferência",
+      "Rua C • Coluna 4 • Nível 2",
+      "Rua D • Coluna 2 • Nível 1"
+    ];
+
+    function seedData(){
+      // Alerts
+      data.alerts = [
+        {title:"Validade próxima", desc:"Produtos com vencimento em 30 dias", severity:"warn", right:"3 itens", jump:"estoque"},
+        {title:"Divergência na conferência", desc:"Picking com diferença de quantidade", severity:"danger", right:"1 caso", jump:"picking"},
+        {title:"Etiqueta pendente", desc:"Expedição com etiqueta ainda não gerada", severity:"info", right:"Revisar", jump:"expedicao"},
+        {title:"Reabastecimento necessário", desc:"Saldo abaixo do ponto de reposição", severity:"warn", right:"2 locais", jump:"picking"},
+      ];
+
+      // Processes (recent)
+      const base = new Date();
+      data.processes = [
+        {tag:"NF", title:"NF 0000781/1", code:"#REC-"+rand(1751379000,1751379999), type:"Recebimento", dt: minutesAgo(18), status:"Em conferência", pill:"info", user:"U001"},
+        {tag:"PK", title:"Onda de picking 11758", code:"#PIC-2026"+rand(100000,999999), type:"Picking", dt: minutesAgo(9), status:"Ativo", pill:"ok", user:"U004"},
+        {tag:"EX", title:`Exp. ${pick(clientes)} - ${rand(11000,11999)}`, code:"#EXP-2026"+rand(100000,999999), type:"Expedição", dt: minutesAgo(62), status:"Aguardando", pill:"warn", user:"U010"},
+        {tag:"ST", title:"Movimento de estoque", code:"#MOV-"+rand(1000000,1999999), type:"Estoque", dt: minutesAgo(31), status:"Normal", pill:"ok", user:"U002"},
+        {tag:"SK", title:"Cadastro Produto/SKU", code:"#SKU-"+pick(produtos).cod, type:"Cadastro", dt: minutesAgo(95), status:"Atualizado", pill:"info", user:"U001"},
+      ];
+
+      // Recebimento (table)
+      data.receb = Array.from({length: 7}).map((_,i) => {
+        const n = rand(781, 820);
+        const etapa = pick(["Conferência", "Armazenagem guiada", "Finalização", "Aguardando doca"]);
+        const status = etapa === "Finalização" ? ["Concluído","ok"] :
+                       etapa === "Conferência" ? ["Em conferência","info"] :
+                       etapa === "Aguardando doca" ? ["Aguardando","warn"] :
+                       ["Armazenagem","warn"];
+        const sla = etapa === "Finalização" ? "OK" : (rand(1,10) > 8 ? "Crítico" : "Em tempo");
+        const slaPill = sla === "OK" ? "ok" : (sla === "Crítico" ? "danger" : "info");
+        return {
+          id: "#REC-"+rand(1751380000,1751389999),
+          desc: `NF 0000${n}/${rand(1,2)}`,
+          dt: minutesAgo(10 + i*13),
+          etapa,
+          status: status[0],
+          statusPill: status[1],
+          sla,
+          slaPill
+        };
+      });
+
+      // Estoque
+      data.estoque = Array.from({length: 10}).map(() => {
+        const p = pick(produtos);
+        const dep = pick(["Expedição","Recebimento","Pulmão","Picking"]);
+        const end = pick(enderecos);
+        const tipo = dep === "Recebimento" ? "REC" : (dep === "Expedição" ? "EXP" : "ARM");
+        const lote = "L-"+pad2(rand(1,40));
+        const validade = p.val === "Sim" ? `${pad2(rand(1,28))}/${pad2(rand(1,12))}/${year}` : "—";
+        const cond = pick([["Normal","ok"],["Atenção","warn"]]);
+        const sit = (p.val === "Sim" && rand(1,10) > 8) ? ["Validade","warn"] :
+                    (dep === "Recebimento" ? ["Em trânsito","info"] :
+                      ["Liberado","info"]);
+        return {
+          dep, end,
+          prod: `${p.cod} — ${p.desc}`,
+          sku: p.un,
+          tipo, lote, validade,
+          cond: cond[0], condPill: cond[1],
+          sit: sit[0], sitPill: sit[1]
+        };
+      });
+
+      // Picking
+      data.picking = Array.from({length: 9}).map(() => {
+        const p = pick(produtos);
+        const dep = "Expedição";
+        const end = pick(enderecos.slice(0,4));
+        const saldo = rand(0, 220);
+        const ponto = 1;
+        const max = rand(40, 220);
+        const situ = saldo === 0 ? ["Reabastecer","warn"] : (saldo < Math.max(10, Math.floor(max*0.15)) ? ["Baixo","warn"] : ["Ativo","ok"]);
+        return {
+          dep, end,
+          prod: `${p.cod} — ${p.desc}`,
+          sku: p.un,
+          saldo, ponto, max,
+          situ: situ[0], situPill: situ[1]
+        };
+      });
+
+      // Expedição
+      data.exped = Array.from({length: 6}).map((_,i) => {
+        const id = "#EXP-2026"+rand(100000,999999);
+        const c = pick(clientes);
+        const ref = rand(11000, 11999);
+        const etapa = pick(["Separação","Conferência","Packing","Carregamento"]);
+        const alert = etapa === "Conferência" && rand(1,10)>7 ? "Divergência na conferência" :
+                      etapa === "Packing" && rand(1,10)>7 ? "Etiqueta pendente" :
+                      "Aguardando início";
+        const status = alert.includes("Divergência") ? ["Atenção","danger"] :
+                       alert.includes("Etiqueta") ? ["Em andamento","info"] :
+                       etapa === "Carregamento" ? ["Prioridade","warn"] :
+                       ["Aguardando","warn"];
+        const sla = (status[1] === "danger") ? "Crítico" : (rand(1,10)>8 ? "Atraso" : "Em tempo");
+        const slaPill = sla === "Crítico" ? "danger" : (sla === "Atraso" ? "warn" : "info");
+        return { id, desc:`${c} — ${ref}`, etapa, alert, status: status[0], statusPill: status[1], sla, slaPill };
+      });
+
+      // SKUs
+      data.skus = produtos.map((p) => {
+        const st = pick([["Ativo","ok"],["Ativo","ok"],["Atualizado","info"]]);
+        return { ...p, status: st[0], statusPill: st[1] };
+      });
+
+      // Charts
+      const flowBaseA = Array.from({length: 12}).map((_,i) => 8 + Math.round(6*Math.sin(i/2)) + rand(0,4));
+      const flowBaseB = Array.from({length: 12}).map((_,i) => 7 + Math.round(5*Math.cos(i/2)) + rand(0,4));
+      data.charts.flowA = flowBaseA.map(v => Math.max(1, v));
+      data.charts.flowB = flowBaseB.map(v => Math.max(1, v));
+
+      data.charts.barsT = Array.from({length: 7}).map(() => rand(40, 110));
+      data.charts.barsDone = data.charts.barsT.map(v => Math.max(0, v - rand(5,45)));
+      data.charts.areaErr = Array.from({length: 7}).map(() => rand(6, 24));
+    }
+
+    /* ===========================
+      Rendering
+    =========================== */
+    function pillClass(name){
+      return name === "ok" ? "ok" :
+             name === "warn" ? "warn" :
+             name === "danger" ? "danger" : "info";
+    }
+
+    function renderAlerts(){
+      const wrap = $("#alertsList");
+      if(!wrap) return;
+      wrap.innerHTML = "";
+      data.alerts.forEach(a => {
+        const div = document.createElement("div");
+        div.className = "li";
+        div.setAttribute("tabindex","0");
+        div.setAttribute("role","button");
+        div.dataset.jump = a.jump;
+
+        div.innerHTML = `
+          <div class="left">
+            <div class="ico">
+              ${iconForAlert(a.severity)}
+            </div>
+            <div class="meta">
+              <strong>${a.title}</strong>
+              <small>${a.desc}</small>
+            </div>
+          </div>
+          <div class="right">
+            <span class="pillStatus ${pillClass(a.severity)}">${a.right}</span>
+            <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+          </div>
+        `;
+        bindClickable(div, () => show(a.jump));
+        wrap.appendChild(div);
+      });
+    }
+
+    function iconForAlert(sev){
+      // Outline icons inline (theme-aware)
+      if(sev === "danger"){
+        return `<svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 9v4"></path><path d="M12 17h.01"></path>
+          <path d="M10.3 4.3 3 19h18L13.7 4.3a2 2 0 0 0-3.4 0Z"></path>
+        </svg>`;
+      }
+      if(sev === "warn"){
+        return `<svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 9v4"></path><path d="M12 17h.01"></path>
+          <path d="M10.3 4.3 3 19h18L13.7 4.3a2 2 0 0 0-3.4 0Z"></path>
+        </svg>`;
+      }
+      return `<svg class="icoSvg icoSvg--lg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z"></path>
+        <path d="M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"></path>
+      </svg>`;
+    }
+
+    function renderProcessTable(){
+      const tbody = $("#processTable");
+      if(!tbody) return;
+      tbody.innerHTML = "";
+      data.processes.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <div class="user">
+              <div class="uPic">${p.tag}</div>
+              <div class="uMeta">
+                <strong>${p.title}</strong>
+                <small>${p.code}</small>
+              </div>
+            </div>
+          </td>
+          <td>${p.type}</td>
+          <td>${p.dt}</td>
+          <td><span class="pillStatus ${pillClass(p.pill)}">${p.status}</span></td>
+          <td class="muted">${p.user}</td>
+          <td>
+            <div class="actionsMini">
+              <div class="miniBtn" title="Editar" role="button" tabindex="0">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path></svg>
+              </div>
+              <div class="miniBtn" title="Remover" role="button" tabindex="0">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+              </div>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderRec(){
+      const tb = $("#recTable");
+      if(!tb) return;
+      tb.innerHTML = "";
+      data.receb.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.desc}</td>
+          <td>${r.dt}</td>
+          <td class="muted">${r.etapa}</td>
+          <td><span class="pillStatus ${pillClass(r.statusPill)}">${r.status}</span></td>
+          <td><span class="pillStatus ${pillClass(r.slaPill)}">${r.sla}</span></td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderInv(){
+      const tb = $("#invTable");
+      if(!tb) return;
+      tb.innerHTML = "";
+      data.estoque.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.dep}</td>
+          <td>${r.end}</td>
+          <td>${r.prod}</td>
+          <td>${r.sku}</td>
+          <td>${r.tipo}</td>
+          <td class="muted">${r.lote}</td>
+          <td class="muted">${r.validade}</td>
+          <td><span class="pillStatus ${pillClass(r.condPill)}">${r.cond}</span></td>
+          <td><span class="pillStatus ${pillClass(r.sitPill)}">${r.sit}</span></td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderPick(){
+      const tb = $("#pickTable");
+      if(!tb) return;
+      tb.innerHTML = "";
+      data.picking.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.dep}</td>
+          <td>${r.end}</td>
+          <td>${r.prod}</td>
+          <td>${r.sku}</td>
+          <td>${r.saldo}</td>
+          <td>${r.ponto}</td>
+          <td>${r.max}</td>
+          <td><span class="pillStatus ${pillClass(r.situPill)}">${r.situ}</span></td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderExp(){
+      const tb = $("#expTable");
+      if(!tb) return;
+      tb.innerHTML = "";
+      data.exped.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.desc}</td>
+          <td class="muted">${r.etapa}</td>
+          <td class="muted">${r.alert}</td>
+          <td><span class="pillStatus ${pillClass(r.statusPill)}">${r.status}</span></td>
+          <td><span class="pillStatus ${pillClass(r.slaPill)}">${r.sla}</span></td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderSku(){
+      const tb = $("#skuTable");
+      if(!tb) return;
+      tb.innerHTML = "";
+      data.skus.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.cod}</td>
+          <td>${r.desc}</td>
+          <td>${r.un}</td>
+          <td>${r.cat}</td>
+          <td class="muted">${r.val}</td>
+          <td><span class="pillStatus ${pillClass(r.statusPill)}">${r.status}</span></td>
+          <td>
+            <div class="actionsMini">
+              <div class="miniBtn" title="Editar" role="button" tabindex="0">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path></svg>
+              </div>
+              <div class="miniBtn" title="Remover" role="button" tabindex="0">
+                <svg class="icoSvg" viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+              </div>
+            </div>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderConfigLists(){
+      const cfg = $("#cfgList");
+      const intl = $("#intList");
+      if(cfg){
+        cfg.innerHTML = `
+          ${cfgRow("Produto / SKU", "descrição, unidade, categoria, validade", "Abrir", "produtos")}
+          ${cfgRow("Depósitos", "unidades, áreas, regras de putaway", "Config", null)}
+          ${cfgRow("Endereços", "rua, coluna, nível, zonas e bloqueios", "Config", null)}
+          ${cfgRow("Perfis", "papéis e permissões por operação", "Config", null)}
+        `;
+        $$("#cfgList .li[data-jump]").forEach(li => bindClickable(li, () => show(li.dataset.jump)));
+      }
+      if(intl){
+        intl.innerHTML = `
+          ${intRow("ERP", "sincronização de pedidos e produtos", "Ativo", "ok")}
+          ${intRow("Coletores", "código de barras / RFID e validações", "Ativo", "ok")}
+          ${intRow("Auditoria", "histórico, trilha e rastreabilidade", "Pronto", "info")}
+          ${intRow("Webhooks", "eventos de processo (REC/PIC/EXP)", "Ativo", "ok")}
+        `;
+      }
+    }
+    function cfgRow(title, desc, right, jump){
+      return `
+        <div class="li" ${jump ? `data-jump="${jump}"` : ""} tabindex="0" role="button">
+          <div class="left">
+            <div class="ico">
+              <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 3h14v18H5V3Z"></path><path d="M8 7h8"></path><path d="M8 11h8"></path><path d="M8 15h6"></path>
+              </svg>
+            </div>
+            <div class="meta"><strong>${title}</strong><small>${desc}</small></div>
+          </div>
+          <div class="right">${right} <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></div>
+        </div>
+      `;
+    }
+    function intRow(title, desc, badge, sev){
+      return `
+        <div class="li" tabindex="0" role="button">
+          <div class="left">
+            <div class="ico">
+              <svg class="icoSvg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 1 0-7"></path>
+                <path d="M14 11a5 5 0 0 1 0 7"></path>
+                <path d="M8 12h8"></path>
+              </svg>
+            </div>
+            <div class="meta"><strong>${title}</strong><small>${desc}</small></div>
+          </div>
+          <div class="right"><span class="pillStatus ${pillClass(sev)}">${badge}</span></div>
+        </div>
+      `;
+    }
+
+    /* ===========================
+      Counters
+    =========================== */
+    function animateCounters(){
+      const counters = $$(".count");
+      counters.forEach(el => {
+        const target = parseInt(el.dataset.target || "0", 10);
+        const duration = 900 + Math.random()*700;
+        const start = performance.now();
+        const from = 0;
+
+        function tick(t){
+          const p = Math.min(1, (t - start) / duration);
+          const v = Math.round(from + (target - from) * (1 - Math.pow(1-p, 3)));
+          el.textContent = v.toLocaleString("pt-BR");
+          if(p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    /* ===========================
+      Canvas charts (theme-aware)
+    =========================== */
+    function getPalette(){
+      const isDark = root.getAttribute("data-theme") === "dark";
+      return {
+        bg: isDark ? "rgba(255,255,255,.06)" : "rgba(15,23,42,.05)",
+        grid: isDark ? "rgba(255,255,255,.12)" : "rgba(15,23,42,.10)",
+        text: isDark ? "rgba(255,255,255,.75)" : "rgba(100,116,139,.95)",
+        line1: "#6d5efc",
+        line2: "#22c55e",
+        fill1: isDark ? "rgba(109,94,252,.22)" : "rgba(109,94,252,.18)",
+        fill2: isDark ? "rgba(34,197,94,.18)" : "rgba(34,197,94,.14)",
+        bar: "#6d5efc",
+        bar2:"#22c55e",
+        area: "#6d5efc",
+        areaFill: isDark ? "rgba(109,94,252,.16)" : "rgba(109,94,252,.12)"
+      };
+    }
+
+    function fitCanvas(canvas){
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 10;
+      const h = rect.height || 10;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      return { ctx, w, h };
+    }
+
+    function drawSpark(canvas, points){
+      const { ctx, w, h } = fitCanvas(canvas);
+      const pal = getPalette();
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0,0,w,h);
+
+      const pad = 6;
+      const min = Math.min(...points);
+      const max = Math.max(...points);
+      const range = Math.max(1, max - min);
+      const step = (w - pad*2) / Math.max(1, (points.length - 1));
+
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      points.forEach((v, i) => {
+        const x = pad + i*step;
+        const y = pad + (h - pad*2) * (1 - (v - min)/range);
+        if(i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = pal.line1;
+      ctx.stroke();
+
+      const last = points[points.length - 1];
+      const lx = pad + (points.length - 1)*step;
+      const ly = pad + (h - pad*2) * (1 - (last - min)/range);
+      ctx.fillStyle = pal.line1;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 3.2, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    function drawAllSparks(){
+      $$(".sparkline").forEach(c => {
+        const pts = (c.dataset.points || "")
+          .split(",").map(n => parseFloat(n.trim())).filter(n => !Number.isNaN(n));
+        if(pts.length >= 2) drawSpark(c, pts);
+      });
+    }
+
+    function drawLineChart(canvas, a, b, labels){
+      const { ctx, w, h } = fitCanvas(canvas);
+      const pal = getPalette();
+      ctx.clearRect(0,0,w,h);
+
+      const pad = { l: 44, r: 18, t: 18, b: 36 };
+      const iw = w - pad.l - pad.r;
+      const ih = h - pad.t - pad.b;
+
+      const all = a.concat(b);
+      const min = Math.min(...all);
+      const max = Math.max(...all);
+      const range = Math.max(1, max - min);
+
+      // grid
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for(let i=0;i<=4;i++){
+        const y = pad.t + (ih/4)*i;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l+iw, y);
+        ctx.stroke();
+      }
+
+      // y labels
+      ctx.fillStyle = pal.text;
+      ctx.font = "12px Plus Jakarta Sans";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for(let i=0;i<=4;i++){
+        const val = Math.round(max - (range/4)*i);
+        const y = pad.t + (ih/4)*i;
+        ctx.fillText(val.toString(), pad.l-10, y);
+      }
+
+      // x labels
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const stepX = iw/Math.max(1,(labels.length-1));
+      labels.forEach((lb, i) => {
+        const x = pad.l + stepX*i;
+        ctx.fillText(lb, x, pad.t+ih+10);
+      });
+
+      function toXY(arr, i){
+        const x = pad.l + stepX*i;
+        const y = pad.t + ih*(1 - (arr[i]-min)/range);
+        return {x,y};
+      }
+
+      function fillArea(arr, fill){
+        ctx.beginPath();
+        const p0 = toXY(arr,0);
+        ctx.moveTo(p0.x, pad.t+ih);
+        ctx.lineTo(p0.x, p0.y);
+        for(let i=1;i<arr.length;i++){
+          const p = toXY(arr,i);
+          ctx.lineTo(p.x, p.y);
+        }
+        const plast = toXY(arr, arr.length-1);
+        ctx.lineTo(plast.x, pad.t+ih);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      fillArea(a, pal.fill1);
+      fillArea(b, pal.fill2);
+
+      function line(arr, color){
+        ctx.beginPath();
+        const p0 = toXY(arr,0);
+        ctx.moveTo(p0.x, p0.y);
+        for(let i=1;i<arr.length;i++){
+          const p = toXY(arr,i);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        const last = toXY(arr, arr.length-1);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 5, 0, Math.PI*2);
+        ctx.fill();
+      }
+      line(a, pal.line1);
+      line(b, pal.line2);
+
+      // legend
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = pal.text;
+      ctx.font = "12px Plus Jakarta Sans";
+      const lx = pad.l + iw - 180;
+      const ly = pad.t + 6;
+
+      ctx.fillStyle = pal.line1;
+      ctx.beginPath(); ctx.arc(lx, ly+8, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = pal.text;
+      ctx.fillText("Recebimento", lx+14, ly+8);
+
+      ctx.fillStyle = pal.line2;
+      ctx.beginPath(); ctx.arc(lx+95, ly+8, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = pal.text;
+      ctx.fillText("Expedição", lx+109, ly+8);
+    }
+
+    function roundRect(ctx, x, y, w, h, r){
+      const rr = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+rr, y);
+      ctx.arcTo(x+w, y, x+w, y+h, rr);
+      ctx.arcTo(x+w, y+h, x, y+h, rr);
+      ctx.arcTo(x, y+h, x, y, rr);
+      ctx.arcTo(x, y, x+w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawBarChart(canvas, labels, s1, s2){
+      const { ctx, w, h } = fitCanvas(canvas);
+      const pal = getPalette();
+      ctx.clearRect(0,0,w,h);
+
+      const pad = { l: 34, r: 18, t: 18, b: 30 };
+      const iw = w - pad.l - pad.r;
+      const ih = h - pad.t - pad.b;
+
+      const max = Math.max(...s1, ...s2, 1);
+
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for(let i=0;i<=4;i++){
+        const y = pad.t + (ih/4)*i;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l+iw, y);
+        ctx.stroke();
+      }
+
+      const groupW = iw / Math.max(1, labels.length);
+      const barW = Math.min(18, groupW * 0.22);
+      const gap = barW * 0.6;
+
+      function bar(x, v, color){
+        const bh = ih * (v/max);
+        const y = pad.t + ih - bh;
+        ctx.fillStyle = color;
+        roundRect(ctx, x, y, barW, bh, 10);
+        ctx.fill();
+      }
+
+      labels.forEach((lb, i) => {
+        const gx = pad.l + groupW*i + groupW*0.35;
+        bar(gx, s1[i], pal.bar);
+        bar(gx + barW + gap, s2[i], pal.bar2);
+      });
+
+      ctx.fillStyle = pal.text;
+      ctx.font = "12px Plus Jakarta Sans";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      labels.forEach((lb, i) => {
+        const x = pad.l + groupW*i + groupW/2;
+        ctx.fillText(lb, x, pad.t+ih+8);
+      });
+    }
+
+    function drawAreaChart(canvas, labels, s){
+      const { ctx, w, h } = fitCanvas(canvas);
+      const pal = getPalette();
+      ctx.clearRect(0,0,w,h);
+
+      const pad = { l: 34, r: 18, t: 18, b: 30 };
+      const iw = w - pad.l - pad.r;
+      const ih = h - pad.t - pad.b;
+
+      const max = Math.max(...s, 1);
+      const stepX = iw / Math.max(1, (labels.length - 1));
+
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for(let i=0;i<=4;i++){
+        const y = pad.t + (ih/4)*i;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l+iw, y);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t+ih);
+      s.forEach((v,i) => {
+        const x = pad.l + stepX*i;
+        const y = pad.t + ih*(1 - v/max);
+        ctx.lineTo(x,y);
+      });
+      ctx.lineTo(pad.l+iw, pad.t+ih);
+      ctx.closePath();
+      ctx.fillStyle = pal.areaFill;
+      ctx.fill();
+
+      ctx.beginPath();
+      s.forEach((v,i) => {
+        const x = pad.l + stepX*i;
+        const y = pad.t + ih*(1 - v/max);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = pal.area;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.fillStyle = pal.text;
+      ctx.font = "12px Plus Jakarta Sans";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      labels.forEach((lb, i) => {
+        const x = pad.l + stepX*i;
+        ctx.fillText(lb, x, pad.t+ih+8);
+      });
+    }
+
+    function drawFlow(){
+      const c = $("#flowChart");
+      if(!c) return;
+      drawLineChart(c, data.charts.flowA, data.charts.flowB, data.charts.labelsMonths);
+    }
+    function drawBars(){
+      const c = $("#barChart");
+      if(!c) return;
+      drawBarChart(c, data.charts.barsLabels, data.charts.barsT, data.charts.barsDone);
+    }
+    function drawArea(){
+      const c = $("#areaChart");
+      if(!c) return;
+      drawAreaChart(c, data.charts.barsLabels, data.charts.areaErr);
+    }
+
+    function safeRedrawAll(){
+      // Avoid errors if some views are hidden
+      drawAllSparks();
+      drawFlow();
+      drawBars();
+      drawArea();
+    }
+
+    /* ===========================
+      Interactions / Live updates
+    =========================== */
+    let live = true;
+    let liveTimer = null;
+
+    function randomizeSmall(){
+      // slight changes to make it feel alive
+      data.alerts = data.alerts.map(a => {
+        if(a.severity === "warn" && rand(1,10) > 7){
+          const n = rand(1,5);
+          return { ...a, right: `${n} itens` };
+        }
+        return a;
+      });
+
+      // KPI targets
+      $("#kpiRec")?.setAttribute("data-target", String(rand(10, 28)));
+      $("#kpiPick")?.setAttribute("data-target", String(rand(30, 78)));
+      $("#kpiExp")?.setAttribute("data-target", String(rand(6, 22)));
+      $("#kpiAcc")?.setAttribute("data-target", String(rand(95, 99)));
+
+      // Process timestamps shift
+      data.processes = data.processes.map(p => ({...p, dt: minutesAgo(rand(5, 120))}));
+
+      // Chart slight noise
+      data.charts.flowA = data.charts.flowA.map(v => Math.max(1, v + rand(-1,2)));
+      data.charts.flowB = data.charts.flowB.map(v => Math.max(1, v + rand(-1,2)));
+      data.charts.barsT = data.charts.barsT.map(v => Math.max(10, v + rand(-8,10)));
+      data.charts.barsDone = data.charts.barsT.map(v => Math.max(0, v - rand(5,45)));
+      data.charts.areaErr = data.charts.areaErr.map(v => Math.max(1, v + rand(-3,4)));
+
+      // Notifications
+      const n = rand(0, 14);
+      $("#notifCount").textContent = String(n);
+
+      // Render + animate + redraw
+      renderAll();
+      animateCounters();
+      safeRedrawAll();
+    }
+
+    function startLive(){
+      if(liveTimer) clearInterval(liveTimer);
+      liveTimer = setInterval(() => {
+        if(!live) return;
+        randomizeSmall();
+      }, 5200);
+    }
+
+    $("#btnLive")?.addEventListener("click", () => {
+      live = !live;
+      $("#liveState").textContent = live ? "ON" : "OFF";
+      if(live) randomizeSmall();
+    });
+
+    $("#btnRefreshAll")?.addEventListener("click", () => {
+      seedData();
+      renderAll();
+      animateCounters();
+      safeRedrawAll();
+    });
+
+    $("#btnAck")?.addEventListener("click", () => {
+      // reduce notifications visually
+      $("#notifCount").textContent = "0";
+    });
+
+    // Section refreshes
+    $("#refreshReceb")?.addEventListener("click", () => { seedData(); renderRec(); animateCounters(); safeRedrawAll(); });
+    $("#refreshEstoque")?.addEventListener("click", () => { seedData(); renderInv(); safeRedrawAll(); });
+    $("#refreshPick")?.addEventListener("click", () => { seedData(); renderPick(); safeRedrawAll(); });
+    $("#refreshExp")?.addEventListener("click", () => { seedData(); renderExp(); safeRedrawAll(); });
+
+    // Toggle flow view: swap series
+    let flowSwap = false;
+    $("#flowRangeBtn")?.addEventListener("click", () => {
+      flowSwap = !flowSwap;
+      if(flowSwap){
+        // simulate different period by smoothing
+        data.charts.flowA = data.charts.flowA.map((v,i)=> Math.max(1, Math.round((v + (i?data.charts.flowA[i-1]:v))/2)));
+        data.charts.flowB = data.charts.flowB.map((v,i)=> Math.max(1, Math.round((v + (i?data.charts.flowB[i-1]:v))/2)));
+      }else{
+        seedData();
+      }
+      renderProcessTable();
+      safeRedrawAll();
+    });
+
+    /* ===========================
+      Render All
+    =========================== */
+    function renderAll(){
+      renderAlerts();
+      renderProcessTable();
+      renderRec();
+      renderInv();
+      renderPick();
+      renderExp();
+      renderSku();
+      renderConfigLists();
+
+      // Attach clickable alerts created dynamically
+      $$("#alertsList .li[data-jump]").forEach(li => bindClickable(li, () => show(li.dataset.jump)));
+    }
+
+    /* ===========================
+      Init
+    =========================== */
+    seedData();
+    renderAll();
+    animateCounters();
+    safeRedrawAll();
+    startLive();
+
+    // Resize redraw
+    let rz;
+    window.addEventListener("resize", () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => safeRedrawAll(), 90);
+    });
+
+    // Start view
+    show("dashboard");
+  </script>
+</body>
+</html>
